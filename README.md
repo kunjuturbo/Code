@@ -4,7 +4,7 @@ The code of my Roblox game. Merge matching eggs into better ones, hatch them, an
 
 **Play it:** https://www.roblox.com/games/80222291985510
 
-I designed and directed the game. The code was written with Claude, working live in Roblox Studio.
+I designed and directed the game.
 
 ## What's in it
 
@@ -31,7 +31,3 @@ I designed and directed the game. The code was written with Claude, working live
 - [`HatchShow.luau`](src/client/Controllers/HatchShow.luau): the hatch sequence
 
 The server decides luck, cash and what hatches. The client only asks, and shows the result.
-
-## Not included
-
-This is the code only. Models, UI art, sounds and the map aren't in here, so it won't run on its own.
