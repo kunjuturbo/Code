@@ -24,6 +24,21 @@ function Format.short(value: number): string
 	return text .. SUFFIXES[index]
 end
 
+-- 100b -> 100000000000. Nil when it isn't a number.
+function Format.parse(text: string): number?
+	local digits, suffix = string.match(text, "^%$?([%d%.]+)(%a*)$")
+	local value = tonumber(digits)
+	if value == nil then
+		return nil
+	end
+	for index, name in SUFFIXES do
+		if string.lower(name) == string.lower(suffix) then
+			return value * 1000 ^ (index - 1)
+		end
+	end
+	return nil
+end
+
 -- 1234567 -> 1,234,567
 function Format.commas(value: number): string
 	local text = string.format("%d", math.floor(value))

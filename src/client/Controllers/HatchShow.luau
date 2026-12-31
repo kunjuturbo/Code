@@ -38,6 +38,7 @@ local FLOOR_COLORS = { rgb(255, 140, 20), rgb(220, 100, 10), rgb(255, 180, 70), 
 -- The roll: how many animals go past, how many different ones, and how long each stays, first to last.
 local ROLL_COUNT, ROLL_KINDS = 28, 12
 local ROLL_FAST, ROLL_SLOW = 0.055, 0.6
+local LEAST_CHANCE = 1e-12 -- below this an animal can't really be hatched, so its odds are never shown
 local LAST_HOLD = 1.2 -- the real one stands there dark before it is revealed, longer for rare ones
 
 -- Shouted as the counter passes them.
@@ -46,11 +47,11 @@ local PRAISE = {
 	{ luck = 25, text = "GREAT LUCK!", color = rgb(90, 220, 255) },
 	{ luck = 100, text = "HUGE LUCK!", color = rgb(255, 160, 50) },
 	{ luck = 1_000, text = "INSANE LUCK!", color = rgb(255, 90, 210) },
-	{ luck = 100_000, text = "HEAVENLY LUCK!", color = rgb(255, 230, 110) },
-	{ luck = 10_000_000, text = "GODLY LUCK!", color = rgb(255, 80, 90) },
-	{ luck = 1e12, text = "COSMIC LUCK!", color = rgb(150, 120, 255) },
-	{ luck = 1e18, text = "UNREAL LUCK!", color = rgb(90, 255, 220) },
-	{ luck = 1e25, text = "IMPOSSIBLE LUCK!", color = rgb(255, 120, 230) },
+	{ luck = 10_000, text = "HEAVENLY LUCK!", color = rgb(255, 230, 110) },
+	{ luck = 100_000, text = "GODLY LUCK!", color = rgb(255, 80, 90) },
+	{ luck = 1e6, text = "COSMIC LUCK!", color = rgb(150, 120, 255) },
+	{ luck = 5e6, text = "UNREAL LUCK!", color = rgb(90, 255, 220) },
+	{ luck = 25e6, text = "IMPOSSIBLE LUCK!", color = rgb(255, 120, 230) },
 }
 
 local HatchShow = {}
@@ -182,12 +183,13 @@ local function rollList(animal: number): { number }
 	return list
 end
 
-local function run(part: BasePart, level: number, luck: number, animal: number, win: number, luckTimes: number, body: Body.Body?, extras: { Instance })
+local function run(part: BasePart, level: number, rolled: number, animal: number, win: number, luckTimes: number, body: Body.Body?, extras: { Instance })
 	local pen = (workspace :: any).Map.Pens[player:GetAttribute("Pen")]
 	local egg = Config.EGGS[level]
 	local info = Config.ANIMALS[animal]
 	local rarity = Config.RARITIES[info.rarity]
 	local floor = CFrame.new(part.Position.X, Config.FLOOR_Y, part.Position.Z) * pen.Origin.CFrame.Rotation
+	local luck = Config.shownLuck(rolled, luckTimes)
 	local isQuick = luck < 5
 
 	EggView.take(part)
@@ -387,7 +389,7 @@ local function run(part: BasePart, level: number, luck: number, animal: number, 
 	local cracks = newCracks(mesh, extras)
 	local snaps = if isQuick then 2 else 5
 	local nextSnap = 1
-	local hideRays = Fx.worldRays(mesh, egg.color:Lerp(rgb(255, 226, 120), 0.5), 28)
+	local hideRays = Fx.worldRays(mesh, egg.color:Lerp(rgb(255, 226, 120), 0.5), 28, 4)
 	local tension = Sfx.play("SuperRiser", 0.3, if isQuick then 3 else 1.9)
 	animate(if isQuick then 0.8 else 1.6, function(progress, delta)
 		local wobble = math.sin(os.clock() * 38) * (0.02 + progress * 0.13)
@@ -436,8 +438,9 @@ local function run(part: BasePart, level: number, luck: number, animal: number, 
 	-- The rarest one they could get in this rarity.
 	local mostOdds = 0
 	for other, entry in Config.ANIMALS do
-		if entry.rarity == info.rarity then
-			mostOdds = math.max(mostOdds, oddsOf(other))
+		local chance = Config.chanceOf(other, level, luckTimes)
+		if entry.rarity == info.rarity and chance > LEAST_CHANCE then
+			mostOdds = math.max(mostOdds, 1 / chance)
 		end
 	end
 	local rig: Rig.Rig? = nil
@@ -511,7 +514,8 @@ local function run(part: BasePart, level: number, luck: number, animal: number, 
 	Sfx.play(`RevealChime{math.min(info.rarity, 5)}`, 0.7)
 	local fadeRays: ((number) -> ())? = nil
 	if info.rarity >= 3 then
-		fadeRays = Fx.screenRays(UDim2.fromScale(0.5, 0.55), rarity.color)
+		local size = final.mesh.Size
+		fadeRays = Fx.worldRays(final.mesh, rarity.color, 60, math.max(size.X, size.Y, size.Z) / 2 + 2)
 		Fx.confetti(14 * info.rarity)
 	end
 	if info.rarity >= 4 then

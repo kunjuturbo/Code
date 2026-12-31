@@ -59,7 +59,7 @@ local function refresh()
 	frame.Picker.Choice.Text = `{choice.name}: x{math.floor(times * 100 + 0.5) / 100} luck`
 	local pity = Config.PITY
 	frame.Note.Text = `Chances for a Level {level} Egg, your best one. Higher levels are luckier. After {pity.duds} low hatches in a row the next can't be low. `
-		.. `A x{pity.bigTimes} win comes within {pity.big + 1} hatches and a x{pity.jackpotTimes} win within {pity.jackpot + 1}. After {pity.second} without a x{pity.bigTimes} win, each egg rolls twice and keeps the best. `
+		.. `A BIG WIN comes within {pity.big + 1} hatches and a JACKPOT within {pity.jackpot + 1}. After {pity.second} without a BIG WIN, each egg rolls twice and keeps the best. `
 		.. `Chances are rounded, so they may not add up to exactly 100%.`
 	for index, row in rows do
 		row.Chance.Text = percentText(Config.chanceOf(index, level, times))

@@ -150,8 +150,8 @@ local FIRST_BAND, BAND_LEVEL, BAND_LUCK = 2, 8, 100
 local MAIN_CHANCE = 0.5
 -- Chance of each band, and where it runs from and to, in multiples of the egg's own band.
 local BANDS: { { chance: number, from: number, to: number } } = {
-	{ chance = 0.01, from = 0, to = 0.01 }, -- a real dud, anything from the bottom up
-	{ chance = 0.29, from = 0.01, to = 1 },
+	{ chance = 0.01, from = 0, to = 0.2 }, -- a real dud, anything from the bottom up
+	{ chance = 0.29, from = 0.2, to = 1 },
 	{ chance = MAIN_CHANCE, from = 1, to = 2 },
 	{ chance = 0.15, from = 2, to = 10 },
 	{ chance = 0.04, from = 10, to = 100 },
@@ -161,6 +161,10 @@ local BANDS: { { chance: number, from: number, to: number } } = {
 local WILD_CHANCE, WILD_FROM, WILD_POWER = 0.01, 100, 0.3
 local LOWEST_LUCK = 1.05
 local mostLuck = math.huge -- one step past the last animal, set once the list is made
+
+-- The rolled luck grows so fast that late eggs would show numbers nobody can read, so past this it is squeezed
+-- for the counter. The best egg shows about 5M. It only changes the number, never what hatches.
+local SQUEEZE_FROM, SQUEEZE = 200, 0.147
 
 -- Help after bad luck. The odds window reads these out, so it is always true.
 Config.PITY = {
@@ -179,6 +183,12 @@ end
 local function neat(value: number): number
 	local step = 10 ^ math.max(math.floor(math.log10(value)) - 1, 0)
 	return math.floor(value / step + 0.5) * step
+end
+
+-- The number the counter shows. times is the player's extra luck, and always counts in full.
+function Config.shownLuck(luck: number, times: number): number
+	local own = luck / times
+	return (if own > SQUEEZE_FROM then SQUEEZE_FROM * (own / SQUEEZE_FROM) ^ SQUEEZE else own) * times
 end
 
 -- times is the player's extra luck.
@@ -232,6 +242,7 @@ Config.RARITIES = {
 	{ name = "Epic", color = rgb(180, 95, 255) },
 	{ name = "Legendary", color = rgb(255, 165, 40) },
 	{ name = "Mythic", color = rgb(255, 70, 110) },
+	{ name = "Secret", color = rgb(70, 255, 225) },
 }
 
 local LUCK_STEP = 1.57 -- each animal needs this many times more luck than the one before
@@ -243,45 +254,45 @@ local LADDER: { { any } } = {
 	{ "Chicken", "Chicken", 1 }, { "Bunny", "Bunny", 1 }, { "Hamster", "Hamster", 1 }, { "Pigeon", "Pigeon", 1 },
 	{ "Frog", "Frog", 1 }, { "Cat", "Cat", 1 }, { "Dog", "GoldenRetriver", 1 }, { "Goat", "Goat", 1 },
 	{ "Guinea Pig", "GuiennaPig", 1 }, { "Snail", "Snail", 1 }, { "Goldfish", "Goldfish", 1 }, { "Duck", "Muscovy Duck", 1 },
-	{ "Crab", "Crab", 1 }, { "Lizard", "Lizard", 1 }, { "Maltese", "Maltese", 1 }, { "Papillon", "Papillon", 1 },
-	{ "Boston Terrier", "Boston Terrier", 1 }, { "Bichon", "BichonFrise", 1 }, { "Cow", "Cow", 1 }, { "Bat", "Bat", 1 },
-	{ "Capybara", "Capybara", 1 }, { "Boxfish", "Boxfish", 1 }, { "Trumpetfish", "trumpet", 1 }, { "Cowfish", "cowfish", 1 },
-	{ "Wrasse", "Wrasse", 1 }, { "Hawkfish", "hawkfish", 1 }, { "Coral Goby", "CoralGoby", 1 }, { "Butterflyfish", "Butterflyfish", 1 },
-	{ "Archerfish", "archerfish", 1 }, { "Surgeonfish", "Surgeonfish", 1 }, { "Tuna", "tuna", 1 }, { "Pony", "Pony", 1 },
-	{ "Turtle", "Turtle", 1 }, { "Owl", "Owl", 1 }, { "Parrot", "Parrot", 1 }, { "Horse", "Horse", 1 },
-	{ "Koala", "Koala", 2 }, { "Quokka", "Quokka", 2 }, { "Badger", "Badger", 2 }, { "Kookaburra", "Kookaburra", 2 },
-	{ "Wolf", "Wolf", 2 }, { "Zebra", "Zebra", 2 }, { "Kangaroo", "Kangaroo", 2 }, { "Dingo", "Dingo", 2 },
-	{ "Jackal", "Jackal", 2 }, { "Cattle Dog", "Australian Cattle Dog", 2 }, { "Cavalier Spaniel", "Cavalier King Charles Spaniel", 2 }, { "Bulldog", "English Bulldog", 2 },
-	{ "Chow Chow", "ChowChow", 2 }, { "Akita", "Akita", 2 }, { "Great Dane", "Great Dane", 2 }, { "Snake", "Snake", 2 },
-	{ "Seahorse", "Seahorse", 2 }, { "Pufferfish", "pufferfish", 2 }, { "Regal Tang", "Regal", 2 }, { "Moorish Idol", "Moorish idol", 2 },
-	{ "Mandarinfish", "Mandarinfish", 2 }, { "Lionfish", "Lionfish", 2 }, { "Stingray", "stingray", 2 }, { "Barracuda", "barracuda", 2 },
-	{ "Sailfish", "sailfish", 2 }, { "Swordfish", "Swordfish", 2 }, { "Wobbegong", "wobbegong", 2 }, { "Jellyfish", "Jellyfish", 2 },
-	{ "Seal", "Seal", 2 }, { "Albatross", "Albatross", 2 }, { "Emu", "Emu", 2 }, { "Ostrich", "Ostrich", 2 },
-	{ "Cassowary", "Cassowary", 2 }, { "Secretary Bird", "SecretaryBird", 2 }, { "Shoebill", "Shoebill", 2 }, { "Yak", "Yak", 2 },
-	{ "Llama", "Llama", 3 }, { "Aardvark", "Aardvark", 3 }, { "Anteater", "Anteater", 3 }, { "Serval", "Serval", 3 },
-	{ "Caracal", "Caracal", 3 }, { "Fossa", "Fossa", 3 }, { "Binturong", "Binturong", 3 }, { "Honey Badger", "HoneyBadger", 3 },
-	{ "Hyena", "Hyena", 3 }, { "Bear", "Bear", 3 }, { "Gorilla", "Gorilla", 3 }, { "Crocodile", "Crocodile", 3 },
-	{ "Cobra", "Cobra", 3 }, { "Tiger", "Tiger", 3 }, { "Lion", "Lion", 3 }, { "Polar Bear", "Polar Bear", 3 },
-	{ "Elephant", "Elephant", 3 }, { "Giraffe", "Giraffee", 3 }, { "Bull", "Bull", 3 }, { "Cuttlefish", "Cuttlefish", 3 },
-	{ "Nautilus", "Nautilus", 3 }, { "Dumbo Octopus", "DumboOctopus", 3 }, { "Mantis Shrimp", "MantisShrimp", 3 }, { "Giant Isopod", "GiantIsopod", 3 },
-	{ "Blobfish", "Blobfish", 3 }, { "Fangtooth", "FangtoothFish", 3 }, { "Anglerfish", "Anglerfish", 3 }, { "Leafy Sea Dragon", "LeafySeaDragon", 3 },
-	{ "Goblin Shark", "GoblinShark", 3 }, { "Shark", "Shark", 3 }, { "Whale", "Whale", 3 }, { "Giant Dragonfly", "PREHISTORIC_DRAGONFLY", 3 },
-	{ "Giant Moth", "PREHISTORIC_MOTH", 4 }, { "Microraptor", "MICRORAPTOR", 4 }, { "Archaeopteryx", "ARCHAEOPTERYX", 4 }, { "Yi Qi", "YI_QI", 4 },
-	{ "Gallimimus", "Gallimimus", 4 }, { "Dimetrodon", "DIMETRODON", 4 }, { "Velociraptor", "Velicoraptor", 4 }, { "Mammoth", "Mamoth", 4 },
-	{ "Sabertooth", "SABER_TOOTHED_TIGER", 4 }, { "Triceratops", "Triceratops", 4 }, { "Stegosaurus", "STEGOSAURUS", 4 }, { "Ankylosaurus", "Ankylosaurus", 4 },
-	{ "Pterodactyl", "PTERODACTYL", 4 }, { "Pteranodon", "PTERANODON", 4 }, { "Argentavis", "ARGENTAVIS", 4 }, { "Azhdarchid", "AZHDARCHID", 4 },
-	{ "Plesiosaur", "PLESIOSAUR", 4 }, { "Mosasaurus", "Mosasaurus", 4 }, { "Brachiosaurus", "Brachiosaurus", 4 }, { "Spinosaurus", "Spinosaurus", 4 },
-	{ "Quetzalcoatlus", "QUETZALCOATLUS", 4 }, { "Megalodon", "MEGALODON", 4 },
-	{ "T-Rex", "T-Rex", 5 }, { "Jackalope", "Jackalope", 5 }, { "Bunyip", "Bunyip", 5 }, { "Tanuki", "Tanuki", 5 },
-	{ "Kappa", "Kappa", 5 }, { "Triple Cobra", "TripleCobra", 5 }, { "Chupacabra", "Chupacabra", 5 }, { "Mothman", "MOTHMAN", 5 },
-	{ "Winged Imp", "WINGED_IMP", 5 }, { "Gargoyle Bat", "GARGOYLE_BAT", 5 }, { "Harpy", "HARPY", 5 }, { "Stymphalian Bird", "STYMPHALIANBIRD", 5 },
-	{ "Cockatrice", "COCKATRICE", 5 }, { "Caladrius", "CALADRIUS", 5 }, { "Chimera", "CHIREMA", 5 }, { "Minotaur", "MINOTAUR", 5 },
-	{ "Raiju", "Raiju", 5 }, { "Unicorn", "Unicorn", 5 }, { "Pegasus", "PEGASUS", 5 }, { "Griffin", "GRIFFIN", 5 },
-	{ "Sphinx", "SPHINX", 5 }, { "Manticore", "MANTICORE", 5 }, { "Kitsune", "Kitsune", 5 }, { "Cerberus", "CERBERUS", 5 },
-	{ "Dullahan", "Dullahan", 6 }, { "Garuda", "GARUDA", 6 }, { "Roc", "ROC", 6 }, { "Simurgh", "SIMURGH", 6 },
-	{ "Fenrir", "Fenrir", 6 }, { "Lindworm", "Lindworm", 6 }, { "Amphiptere", "Amphiptere", 6 }, { "Wyvern", "WYVERN", 6 },
-	{ "Thunderbird", "THUNDERBIRD", 6 }, { "Leviathan", "LEVIATHAN", 6 }, { "Hydra", "HYDRA", 6 }, { "Kraken", "KRAKEN", 6 },
-	{ "Phoenix", "FIREPHOENIX", 6 }, { "Qilin", "QILIN", 6 }, { "Dragon", "CLASSICDRAGON", 6 },
+	{ "Crab", "Crab", 1 }, { "Lizard", "Lizard", 1 }, { "Maltese", "Maltese", 2 }, { "Papillon", "Papillon", 2 },
+	{ "Boston Terrier", "Boston Terrier", 2 }, { "Bichon", "BichonFrise", 2 }, { "Cow", "Cow", 2 }, { "Bat", "Bat", 2 },
+	{ "Capybara", "Capybara", 2 }, { "Boxfish", "Boxfish", 2 }, { "Trumpetfish", "trumpet", 2 }, { "Cowfish", "cowfish", 2 },
+	{ "Wrasse", "Wrasse", 2 }, { "Hawkfish", "hawkfish", 2 }, { "Coral Goby", "CoralGoby", 2 }, { "Butterflyfish", "Butterflyfish", 2 },
+	{ "Archerfish", "archerfish", 2 }, { "Surgeonfish", "Surgeonfish", 2 }, { "Tuna", "tuna", 2 }, { "Pony", "Pony", 2 },
+	{ "Turtle", "Turtle", 2 }, { "Owl", "Owl", 2 }, { "Parrot", "Parrot", 2 }, { "Horse", "Horse", 2 },
+	{ "Koala", "Koala", 3 }, { "Quokka", "Quokka", 3 }, { "Badger", "Badger", 3 }, { "Kookaburra", "Kookaburra", 3 },
+	{ "Wolf", "Wolf", 3 }, { "Zebra", "Zebra", 3 }, { "Kangaroo", "Kangaroo", 3 }, { "Dingo", "Dingo", 3 },
+	{ "Jackal", "Jackal", 3 }, { "Cattle Dog", "Australian Cattle Dog", 3 }, { "Cavalier Spaniel", "Cavalier King Charles Spaniel", 3 }, { "Bulldog", "English Bulldog", 3 },
+	{ "Chow Chow", "ChowChow", 3 }, { "Akita", "Akita", 3 }, { "Great Dane", "Great Dane", 3 }, { "Snake", "Snake", 3 },
+	{ "Seahorse", "Seahorse", 3 }, { "Pufferfish", "pufferfish", 3 }, { "Regal Tang", "Regal", 3 }, { "Moorish Idol", "Moorish idol", 3 },
+	{ "Mandarinfish", "Mandarinfish", 3 }, { "Lionfish", "Lionfish", 3 }, { "Stingray", "stingray", 3 }, { "Barracuda", "barracuda", 3 },
+	{ "Sailfish", "sailfish", 3 }, { "Swordfish", "Swordfish", 3 }, { "Wobbegong", "wobbegong", 3 }, { "Jellyfish", "Jellyfish", 3 },
+	{ "Seal", "Seal", 3 }, { "Albatross", "Albatross", 3 }, { "Emu", "Emu", 3 }, { "Ostrich", "Ostrich", 3 },
+	{ "Cassowary", "Cassowary", 3 }, { "Secretary Bird", "SecretaryBird", 3 }, { "Shoebill", "Shoebill", 3 }, { "Yak", "Yak", 3 },
+	{ "Llama", "Llama", 4 }, { "Aardvark", "Aardvark", 4 }, { "Anteater", "Anteater", 4 }, { "Serval", "Serval", 4 },
+	{ "Caracal", "Caracal", 4 }, { "Fossa", "Fossa", 4 }, { "Binturong", "Binturong", 4 }, { "Honey Badger", "HoneyBadger", 4 },
+	{ "Hyena", "Hyena", 4 }, { "Bear", "Bear", 4 }, { "Gorilla", "Gorilla", 4 }, { "Crocodile", "Crocodile", 4 },
+	{ "Cobra", "Cobra", 4 }, { "Tiger", "Tiger", 4 }, { "Lion", "Lion", 4 }, { "Polar Bear", "Polar Bear", 4 },
+	{ "Elephant", "Elephant", 4 }, { "Giraffe", "Giraffee", 4 }, { "Bull", "Bull", 4 }, { "Cuttlefish", "Cuttlefish", 4 },
+	{ "Nautilus", "Nautilus", 4 }, { "Dumbo Octopus", "DumboOctopus", 4 }, { "Mantis Shrimp", "MantisShrimp", 4 }, { "Giant Isopod", "GiantIsopod", 4 },
+	{ "Blobfish", "Blobfish", 4 }, { "Fangtooth", "FangtoothFish", 4 }, { "Anglerfish", "Anglerfish", 4 }, { "Leafy Sea Dragon", "LeafySeaDragon", 4 },
+	{ "Goblin Shark", "GoblinShark", 4 }, { "Shark", "Shark", 4 }, { "Whale", "Whale", 4 }, { "Giant Dragonfly", "PREHISTORIC_DRAGONFLY", 4 },
+	{ "Giant Moth", "PREHISTORIC_MOTH", 5 }, { "Microraptor", "MICRORAPTOR", 5 }, { "Archaeopteryx", "ARCHAEOPTERYX", 5 }, { "Yi Qi", "YI_QI", 5 },
+	{ "Gallimimus", "Gallimimus", 5 }, { "Dimetrodon", "DIMETRODON", 5 }, { "Velociraptor", "Velicoraptor", 5 }, { "Mammoth", "Mamoth", 5 },
+	{ "Sabertooth", "SABER_TOOTHED_TIGER", 5 }, { "Triceratops", "Triceratops", 5 }, { "Stegosaurus", "STEGOSAURUS", 5 }, { "Ankylosaurus", "Ankylosaurus", 5 },
+	{ "Pterodactyl", "PTERODACTYL", 5 }, { "Pteranodon", "PTERANODON", 5 }, { "Argentavis", "ARGENTAVIS", 5 }, { "Azhdarchid", "AZHDARCHID", 5 },
+	{ "Plesiosaur", "PLESIOSAUR", 5 }, { "Mosasaurus", "Mosasaurus", 5 }, { "Brachiosaurus", "Brachiosaurus", 5 }, { "Spinosaurus", "Spinosaurus", 5 },
+	{ "Quetzalcoatlus", "QUETZALCOATLUS", 5 }, { "Megalodon", "MEGALODON", 5 },
+	{ "T-Rex", "T-Rex", 6 }, { "Jackalope", "Jackalope", 6 }, { "Bunyip", "Bunyip", 6 }, { "Tanuki", "Tanuki", 6 },
+	{ "Kappa", "Kappa", 6 }, { "Triple Cobra", "TripleCobra", 6 }, { "Chupacabra", "Chupacabra", 6 }, { "Mothman", "MOTHMAN", 6 },
+	{ "Winged Imp", "WINGED_IMP", 6 }, { "Gargoyle Bat", "GARGOYLE_BAT", 6 }, { "Harpy", "HARPY", 6 }, { "Stymphalian Bird", "STYMPHALIANBIRD", 6 },
+	{ "Cockatrice", "COCKATRICE", 6 }, { "Caladrius", "CALADRIUS", 6 }, { "Chimera", "CHIREMA", 6 }, { "Minotaur", "MINOTAUR", 6 },
+	{ "Raiju", "Raiju", 6 }, { "Unicorn", "Unicorn", 6 }, { "Pegasus", "PEGASUS", 6 }, { "Griffin", "GRIFFIN", 6 },
+	{ "Sphinx", "SPHINX", 6 }, { "Manticore", "MANTICORE", 6 }, { "Kitsune", "Kitsune", 6 }, { "Cerberus", "CERBERUS", 6 },
+	{ "Dullahan", "Dullahan", 7 }, { "Garuda", "GARUDA", 7 }, { "Roc", "ROC", 7 }, { "Simurgh", "SIMURGH", 7 },
+	{ "Fenrir", "Fenrir", 7 }, { "Lindworm", "Lindworm", 7 }, { "Amphiptere", "Amphiptere", 7 }, { "Wyvern", "WYVERN", 7 },
+	{ "Thunderbird", "THUNDERBIRD", 7 }, { "Leviathan", "LEVIATHAN", 7 }, { "Hydra", "HYDRA", 7 }, { "Kraken", "KRAKEN", 7 },
+	{ "Phoenix", "FIREPHOENIX", 7 }, { "Qilin", "QILIN", 7 }, { "Dragon", "CLASSICDRAGON", 7 },
 }
 local ANIMALS: { Animal } = {}
 for index, entry in LADDER do

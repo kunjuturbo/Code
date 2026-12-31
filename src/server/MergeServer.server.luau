@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 local MergeGame = ReplicatedStorage:WaitForChild("MergeGame")
 local Config = require(MergeGame.Shared.Config)
 local ShopCatalog = require(MergeGame.Shared.ShopCatalog)
+local Admin = require(script.Parent.Admin)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
 local PetTools = require(script.Parent.PetTools)
@@ -1192,6 +1193,13 @@ end
 
 Analytics.start()
 Shop.start({ canBuy = canBuy, give = onBought })
+Admin.start(function(player: Player, change: (number) -> number)
+	local state = states[player]
+	if state then
+		state.cash = change(state.cash)
+		publish(state)
+	end
+end)
 
 task.spawn(function()
 	while true do

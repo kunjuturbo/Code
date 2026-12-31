@@ -151,17 +151,13 @@ local function rays(parent: Instance, position: UDim2, color: Color3, size: UDim
 	end
 end
 
-function Fx.screenRays(position: UDim2, color: Color3): (number) -> ()
-	return rays(overlay, position, color, UDim2.fromScale(1.1, 1.1), 22, 1)
-end
-
--- Rays that sit behind something in the world.
-function Fx.worldRays(part: BasePart, color: Color3, studs: number): (number) -> ()
+-- Rays that sit this many studs behind something in the world, so they never cover it.
+function Fx.worldRays(part: BasePart, color: Color3, studs: number, behind: number): (number) -> ()
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromScale(studs, studs)
 	billboard.LightInfluence = 0
 	billboard.Brightness = 2
-	billboard.StudsOffset = Vector3.new(0, 0, -4)
+	billboard.StudsOffset = Vector3.new(0, 0, -behind)
 	billboard.Adornee = part
 	billboard.Parent = overlay
 	local hide = rays(billboard, UDim2.fromScale(0.5, 0.5), color, UDim2.fromScale(1, 1), 18, 1)
@@ -551,8 +547,11 @@ function Fx.celebrate(ground: Vector3, color: Color3, power: number)
 	end
 end
 
--- Sparkles that hang around a rare animal. Level is its rarity, 1 to 6.
+local MOST_AURA = 6
+
+-- Sparkles that hang around a rare animal. Level is its rarity.
 function Fx.aura(part: BasePart, color: Color3, level: number)
+	level = math.min(level, MOST_AURA)
 	if level < 3 then
 		return
 	end
